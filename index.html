@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Maintenance Workshop Directory</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1rem; background: #0f0f12; color: #e4e4e7; }
+    h1 { font-size: 1.5rem; margin-bottom: 1rem; }
+    #search { width: 100%; max-width: 24rem; padding: 0.5rem 0.75rem; margin-bottom: 1rem; font-size: 1rem; border: 1px solid #3f3f46; border-radius: 6px; background: #18181b; color: inherit; }
+    #search:focus { outline: none; border-color: #6366f1; }
+    #stats { opacity: 0.8; font-size: 0.875rem; margin-bottom: 1rem; }
+    #list { display: grid; gap: 0.75rem; }
+    .workshop { padding: 1rem; background: #18181b; border-radius: 8px; border: 1px solid #27272a; }
+    .workshop .name { font-weight: 600; margin-bottom: 0.25rem; }
+    .workshop .address, .workshop .district { font-size: 0.875rem; opacity: 0.9; }
+    .workshop .tel { font-size: 0.875rem; margin-top: 0.25rem; }
+  </style>
+</head>
+<body>
+  <h1>Car Maintenance Workshop Directory</h1>
+  <div id="stats">Loading...</div>
+  <input type="search" id="search" placeholder="Search by name, address, district...">
+  <div id="list"></div>
+
+  <script>
+    let data = [];
+    const listEl = document.getElementById('list');
+    const searchEl = document.getElementById('search');
+    const statsEl = document.getElementById('stats');
+
+    async function load() {
+      const start = performance.now();
+      const res = await fetch('workshops.json');
+      data = await res.json();
+      statsEl.textContent = `${data.length.toLocaleString()} workshops loaded in ${(performance.now() - start).toFixed(0)}ms`;
+      render(data);
+    }
+
+    function render(workshops) {
+      listEl.innerHTML = workshops.slice(0, 50).map(w => `
+        <div class="workshop">
+          <div class="name">${escapeHtml(w.name || w.nameZh)}</div>
+          <div class="address">${escapeHtml(w.address || w.addressZh)}</div>
+          <div class="district">${escapeHtml(w.district)} · ${escapeHtml(w.area)}</div>
+          ${w.tel ? `<div class="tel">${escapeHtml(w.tel)}</div>` : ''}
+        </div>
+      `).join('');
+      if (workshops.length > 50) listEl.innerHTML += `<div style="opacity:0.7">+ ${workshops.length - 50} more (filter to see)</div>`;
+    }
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+
+    searchEl.oninput = () => {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = !q ? data : data.filter(w =>
+        (w.name && w.name.toLowerCase().includes(q)) ||
+        (w.nameZh && w.nameZh.includes(q)) ||
+        (w.address && w.address.toLowerCase().includes(q)) ||
+        (w.district && w.district.toLowerCase().includes(q)) ||
+        (w.area && w.area.toLowerCase().includes(q))
+      );
+      statsEl.textContent = `${filtered.length} of ${data.length} workshops`;
+      render(filtered);
+    };
+
+    load();
+  </script>
+</body>
+</html>
